@@ -1,0 +1,122 @@
+run=53096496086 attempt=1 target=mediatek/filogic
+job_status=failure
+--- 若下面 make 日志末行是正常编译中、且无报错 → 说明 job 是【被取消/超时】，
+    而非编译失败。常见三因：① 超 timeout-minutes(330m) ② 6h runner 硬上限
+    ③ concurrency cancel-in-progress（同一分支新推送抢跑）
+    ④ GitHub Free 私有仓月度配额(2000min)耗尽 → job 排队未启动（日志会是空的）
+--- .config 关键项 ---
+CONFIG_TARGET_ROOTFS_INITRAMFS=y
+CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE=y
+CONFIG_TARGET_ROOTFS_SQUASHFS=y
+CONFIG_TARGET_ROOTFS_PARTSIZE=448
+CONFIG_ALL_KMODS=y
+CONFIG_TARGET_ROOTFS_DIR=""
+CONFIG_IB=y
+CONFIG_IB_STANDALONE=y
+CONFIG_PACKAGE_libip4tc=m
+CONFIG_PACKAGE_libip6tc=m
+CONFIG_PACKAGE_libiptext=m
+CONFIG_PACKAGE_libiptext6=m
+CONFIG_PACKAGE_libxtables=m
+CONFIG_PACKAGE_curl=m
+CONFIG_PACKAGE_ip6tables-nft=m
+CONFIG_PACKAGE_ip6tables-zz-legacy=m
+CONFIG_PACKAGE_iptables-nft=m
+CONFIG_PACKAGE_iptables-zz-legacy=m
+CONFIG_PACKAGE_xtables-legacy=m
+CONFIG_PACKAGE_xtables-nft=m
+--- 内核镜像数（后缀随 KERNEL_SUFFIX 变；预期 > 0；target/linux/install 产出）---
+0
+--- KDIR(linux-* 非 firmware) 顶层内容前 20 ---
+linux-6.12.122
+rmnet-nss-1.0
+symvers
+tcp-brutal-2.0.2
+--- bin/packages 关键包（core 仓库那批）---
+--- filogic bootloader config 符号（mt7981 =y 行数 + jcg 样本）---
+65
+CONFIG_PACKAGE_u-boot-mt7981_jcg_q30-pro=y
+CONFIG_PACKAGE_trusted-firmware-a-mt7981-spim-nand-ddr3=y
+--- IB 内 FIP/bl2 清单 + jcg 精确判定（诊断 FIP 门禁的根因现场）---
+(未找到 IB tar.zst)
+--- Build 步 make 实际报错（末 80 行，ci-logs 失明时的唯一现场）---
+installing ./menu.h in /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/include/ncurses
+make[4]: Leaving directory '/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/build_dir/hostpkg/ncurses-6.4/menu'
+( cd form && make -w -j1 DESTDIR="" RPATH_LIST="/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/lib" install )
+make[4]: Entering directory '/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/build_dir/hostpkg/ncurses-6.4/form'
+installing ../lib/libform.a as /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/lib/libform.a
+/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/host/bin/install -c -m 644 ../lib/libform.a /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/lib/libform.a
+installing ./form.h in /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/include/ncurses
+make[4]: Leaving directory '/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/build_dir/hostpkg/ncurses-6.4/form'
+( cd misc && make -w -j1 DESTDIR="" RPATH_LIST="/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/lib" install )
+make[4]: Entering directory '/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/build_dir/hostpkg/ncurses-6.4/misc'
+WHICH_XTERM=xterm-new \
+XTERM_KBS=BS \
+datadir=/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/share \
+/usr/bin/env bash ./gen_edit.sh >run_tic.sed
+echo '** adjusting tabset paths'
+** adjusting tabset paths
+sed -f run_tic.sed ../misc/terminfo.src >terminfo.tmp
+mkdir -p /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/share
+mkdir -p /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/share/tabset
+DESTDIR= \
+prefix=/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg \
+exec_prefix=/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg \
+bindir=/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/bin \
+top_srcdir=.. \
+srcdir=. \
+datadir=/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/share \
+ticdir=/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/share/terminfo \
+source=terminfo.tmp \
+cross_compiling=no \
+/usr/bin/env bash ./run_tic.sh
+** Building terminfo database, please wait...
+Running tic to install /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/share/terminfo ...
+
+	You may see messages regarding extended capabilities, e.g., AX.
+	These are extended terminal capabilities which are compiled
+	using
+		tic -x
+	If you have ncurses 4.2 applications, you should read the INSTALL
+	document, and install the terminfo without the -x option.
+
+ncurses 6.4.20221231
+"terminfo.tmp", line 1232, col 36, terminal 'fbterm': limiting value of `pairs' from 0x10000 to 0x7fff
+"terminfo.tmp", line 5327, col 36, terminal 'xterm+256color': limiting value of `pairs' from 0x10000 to 0x7fff
+"terminfo.tmp", line 5359, col 36, terminal 'xterm+256setaf': limiting value of `pairs' from 0x10000 to 0x7fff
+"terminfo.tmp", line 5406, col 25, terminal 'xterm+direct2': limiting value of `colors' from 0x1000000 to 0x7fff
+"terminfo.tmp", line 5406, col 40, terminal 'xterm+direct2': limiting value of `pairs' from 0x10000 to 0x7fff
+"terminfo.tmp", line 5421, col 25, terminal 'xterm+direct': limiting value of `colors' from 0x1000000 to 0x7fff
+"terminfo.tmp", line 5421, col 40, terminal 'xterm+direct': limiting value of `pairs' from 0x10000 to 0x7fff
+"terminfo.tmp", line 5443, col 25, terminal 'xterm+indirect': limiting value of `colors' from 0x1000000 to 0x7fff
+"terminfo.tmp", line 5443, col 40, terminal 'xterm+indirect': limiting value of `pairs' from 0x10000 to 0x7fff
+"terminfo.tmp", line 8766, col 36, terminal 'dvtm-256color': limiting value of `pairs' from 0x10000 to 0x7fff
+1814 entries written to /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/share/terminfo
+** built new /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/share/terminfo
+** sym-linked /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/lib/terminfo for compatibility
+installing std
+installing stdcrt
+installing vt100
+installing vt300
+finished install.data
+/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/host/bin/install -c ncurses-config /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/bin/ncurses6-config
+/usr/bin/env bash ./gen-pkgconfig
+** creating ncurses.pc
+** creating panel.pc
+** creating menu.pc
+** creating form.pc
+touch pc-files
+installing ncurses.pc
+installing ncurses.pc
+installing panel.pc
+installing menu.pc
+installing form.pc
+make[4]: Leaving directory '/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/build_dir/hostpkg/ncurses-6.4/misc'
+make[3]: Leaving directory '/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/build_dir/hostpkg/ncurses-6.4'
+mkdir -p /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/stamp
+touch /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/build_dir/hostpkg/ncurses-6.4/.built
+touch /home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/staging_dir/hostpkg/stamp/.ncurses_installed 
+make[2]: Leaving directory '/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/package/libs/ncurses'
+time: package/libs/ncurses/host-compile#16.21#9.04#34.28
+make[1]: Leaving directory '/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt'
+make: *** [/home/runner/work/owai-ib-builder/owai-ib-builder/openwrt/include/toplevel.mk:233: package/compile] Error 2
